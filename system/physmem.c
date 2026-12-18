@@ -1426,6 +1426,17 @@ static void *file_ram_alloc(RAMBlock *block,
     if (kvm_enabled()) {
         block->mr->align = MAX(block->mr->align, QEMU_VMALLOC_ALIGN);
     }
+#elif defined(__linux__) && (defined(__x86_64__) || defined(__aarch64__))
+    /*
+     * As anonymous RAM: map file-backed RAM (a memfd's shmem) at
+     * QEMU_VMALLOC_ALIGN too (from steelbrain/qemu-reims-vgpu 1b41f5f5db).
+     * Besides letting transparent huge pages back it, this keeps a sealed
+     * memfd's guest RAM aligned past the guest's 16 KiB pages on a 4 KiB-page
+     * host, so vphone-linux can use memory-backend-memfd there and hand its
+     * pages to the GPU through udmabuf (RADV imports no shared file pages by
+     * pointer).
+     */
+    block->mr->align = MAX(block->mr->align, QEMU_VMALLOC_ALIGN);
 #endif
 
     if (memory < block->page_size) {
